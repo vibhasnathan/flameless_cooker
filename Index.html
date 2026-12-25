@@ -1,0 +1,1448 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLAMELESS | Smart Cooking Dashboard</title>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #0b1220;
+  --panel: #162438;
+  --sidebar: #101c2d;
+  --accent: #54e6d0;
+  --muted: #91a4b8;
+  --white: #f5f8fc;
+  --border: #263449;
+  --red: #ff7777;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--white);
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  width: 245px;
+  background: var(--sidebar);
+  padding: 25px 16px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 40px;
+  padding-left: 8px;
+}
+
+.brand-icon {
+  font-size: 30px;
+  color: var(--accent);
+}
+
+.brand h2 {
+  letter-spacing: 2px;
+  font-size: 21px;
+}
+
+.brand p {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+.menu-label {
+  color: #71869d;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin: 15px 10px;
+}
+
+.nav-btn {
+  width: 100%;
+  padding: 14px 12px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+  margin-bottom: 6px;
+  transition: 0.2s;
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+  background: #1b3445;
+  color: var(--accent);
+}
+
+
+/* MAIN */
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 35px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+  gap: 15px;
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.emergency-header {
+  padding: 11px 15px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e0a43b;
+}
+
+.dot.connected {
+  background: #37d69b;
+  box-shadow: 0 0 10px #37d69b;
+}
+
+.dot.disconnected {
+  background: var(--red);
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.hero {
+  margin-bottom: 30px;
+}
+
+.hero small {
+  color: var(--accent);
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+
+.hero h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 12px 0;
+}
+
+.hero h1 span {
+  color: var(--accent);
+}
+
+.hero p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* CARDS */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 23px;
+  border-radius: 15px;
+  margin-bottom: 18px;
+}
+
+.card h3 {
+  font-size: 15px;
+  margin-bottom: 18px;
+}
+
+.card-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.value {
+  font-size: 30px;
+  font-weight: bold;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.status-text {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.section-title {
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+.section-subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+/* BUTTONS */
+
+button {
+  font-family: inherit;
+}
+
+.action-btn {
+  border: none;
+  padding: 13px 20px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #071a20;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.action-btn:hover {
+  filter: brightness(1.12);
+}
+
+.secondary-btn {
+  background: #263449;
+  color: var(--white);
+}
+
+.danger-btn {
+  background: #8d303c;
+  color: white;
+}
+
+.power-switch {
+  width: 100%;
+  padding: 18px;
+  font-size: 17px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #263449;
+  color: white;
+  cursor: pointer;
+}
+
+.power-switch.on {
+  background: #155b58;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* HEAT LEVELS */
+
+.heat-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.heat-btn {
+  padding: 16px 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #1b2a3e;
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.heat-btn span {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.heat-btn small {
+  font-size: 10px;
+}
+
+.heat-btn.active {
+  background: #155b58;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* SCHEDULE */
+
+input {
+  background: #0d192a;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 13px;
+  margin: 8px 0 15px;
+  width: 100%;
+}
+
+input:focus {
+  outline: 1px solid var(--accent);
+}
+
+.wheel-instruction {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+.wheel-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+
+.wheel-field {
+  min-width: 0;
+}
+
+.wheel-field label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.wheel {
+  height: 176px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #0d192a;
+  position: relative;
+  padding: 66px 5px;
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-option {
+  height: 44px;
+  min-height: 44px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #71869d;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.wheel-option.selected {
+  color: var(--accent);
+  background: #1b3445;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.wheel-summary {
+  color: var(--accent);
+  text-align: center;
+  font-size: 13px;
+  margin: 6px 0 18px;
+}
+
+@media(max-width: 480px) {
+  .wheel-group {
+    gap: 7px;
+  }
+
+  .wheel {
+    height: 164px;
+    padding-top: 60px;
+    padding-bottom: 60px;
+  }
+
+  .wheel-option {
+    height: 42px;
+    min-height: 42px;
+    font-size: 13px;
+  }
+
+  .wheel-option.selected {
+    font-size: 15px;
+  }
+
+  .emergency-header {
+    padding: 10px 11px;
+    font-size: 10px;
+  }
+
+  .topbar-actions {
+    gap: 10px;
+  }
+}
+
+/* MONITORING */
+
+.progress {
+  height: 10px;
+  border-radius: 10px;
+  background: #263449;
+  overflow: hidden;
+  margin: 15px 0;
+}
+
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: 0.4s;
+}
+
+.health-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.health-badge {
+  color: var(--muted);
+  font-weight: bold;
+}
+
+.health-badge.safe {
+  color: #54e6a0;
+}
+
+.health-badge.warning {
+  color: #f5c45e;
+}
+
+.health-badge.danger {
+  color: var(--red);
+}
+
+.footer {
+  text-align: center;
+  color: #64788f;
+  font-size: 11px;
+  margin-top: 45px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 750px) {
+  .app {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    padding: 15px;
+  }
+
+  .brand {
+    margin-bottom: 15px;
+  }
+
+  .menu-label {
+    display: none;
+  }
+
+  .sidebar nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 5px;
+  }
+
+  .nav-btn {
+    white-space: nowrap;
+    width: auto;
+    margin: 0;
+  }
+
+  .main {
+    padding: 20px 15px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .heat-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+
+<aside class="sidebar">
+
+  <div class="brand">
+    <div class="brand-icon">♨</div>
+    <div>
+      <h2>FLAMELESS</h2>
+      <p>COOKING, CONNECTED.</p>
+    </div>
+  </div>
+
+  <div class="menu-label">MAIN MENU</div>
+
+  <nav>
+    <button class="nav-btn active" data-page="overview">▦ Overview</button>
+    <button class="nav-btn" data-page="cooker">◉ Cooker Operation</button>
+    <button class="nav-btn" data-page="heat">☼ Heat Control</button>
+    <button class="nav-btn" data-page="schedule">◷ Schedule Cooking</button>
+    <button class="nav-btn" data-page="monitor">⌁ Live Monitoring</button>
+    <button class="nav-btn" data-page="health">♡ System Health</button>
+  </nav>
+
+</aside>
+
+<!-- MAIN CONTENT -->
+
+<main class="main">
+
+  <header class="topbar">
+    <div>
+      <p class="muted">SMART COOKING DASHBOARD</p>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="connection">
+        <span class="dot" id="connectionDot"></span>
+        <span id="connectionText">Connecting...</span>
+      </div>
+      <button class="action-btn danger-btn emergency-header" onclick="emergencyStop()">
+        ⛔ EMERGENCY STOP
+      </button>
+    </div>
+  </header>
+
+  <!-- OVERVIEW -->
+
+  <section class="page active" id="overview">
+
+    <div class="hero">
+      <small>WELCOME TO FLAMELESS</small>
+      <h1>Cooking, <span>Connected.</span></h1>
+      <p>Modern Cooking. Smarter Control.<br>
+      Manage your cooker, monitor temperature and enjoy smarter cooking.</p>
+    </div>
+
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-label">COOKER STATUS</div>
+        <div class="value" id="overviewPower">--</div>
+        <p class="status-text" id="overviewPowerText">Awaiting ESP32 status</p>
+      </div>
+
+      <div class="card">
+        <div class="card-label">LIVE TEMPERATURE</div>
+        <div class="value"><span id="overviewTemp">--</span> °C</div>
+        <p class="status-text" id="overviewTempText">Waiting for sensor data</p>
+      </div>
+
+      <div class="card">
+        <div class="card-label">HEAT INTENSITY</div>
+        <div class="value accent" id="overviewHeat">-- / 5</div>
+        <p class="status-text">Current heating level</p>
+      </div>
+
+      <div class="card">
+        <div class="card-label">OPERATING TIME</div>
+        <div class="value" id="overviewTime">00:00</div>
+        <p class="status-text">Current session duration</p>
+      </div>
+
+    </div>
+
+    <div class="card">
+      <h3>Quick Controls</h3>
+      <div class="control-row">
+        <button class="action-btn" onclick="sendCommand('LOW')">Power ON</button>
+        <button class="action-btn secondary-btn" onclick="sendCommand('OFF')">Power OFF</button>
+        <button class="action-btn" onclick="sendCommand('AUTO')">AUTO Mode</button>
+      </div>
+      <p class="status-text" id="commandStatus">No command sent yet.</p>
+    </div>
+
+  </section>
+
+  <!-- COOKER OPERATION -->
+
+  <section class="page" id="cooker">
+
+    <h2 class="section-title">Cooker Operation</h2>
+    <p class="section-subtitle">Manage your cooker's power and operating state.</p>
+
+    <div class="card">
+      <div class="card-label">POWER CONTROL</div>
+      <button class="power-switch" id="powerButton" onclick="togglePower()">
+        ◉ POWER STATUS UNKNOWN
+      </button>
+      <p class="status-text" id="powerFeedback">Waiting for ESP32 confirmation.</p>
+    </div>
+
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-label">OPERATING TIME</div>
+        <div class="value" id="cookerTime">00:00</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">CURRENT HEAT LEVEL</div>
+        <div class="value accent" id="cookerHeat">-- / 5</div>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- HEAT CONTROL -->
+
+  <section class="page" id="heat">
+
+    <h2 class="section-title">Heat Intensity</h2>
+    <p class="section-subtitle">Choose one of five heating levels or enable automatic temperature control.</p>
+
+    <div class="card">
+      <h3>Select Heat Level</h3>
+
+      <div class="heat-grid">
+
+        <button class="heat-btn" onclick="selectHeat(1,'LOW')">
+          <span>1</span><small>LOW</small>
+        </button>
+
+        <button class="heat-btn" onclick="selectHeat(2,'MEDIUM_LOW')">
+          <span>2</span><small>MED-LOW</small>
+        </button>
+
+        <button class="heat-btn" onclick="selectHeat(3,'MEDIUM')">
+          <span>3</span><small>MEDIUM</small>
+        </button>
+
+        <button class="heat-btn" onclick="selectHeat(4,'HIGH')">
+          <span>4</span><small>HIGH</small>
+        </button>
+
+        <button class="heat-btn" onclick="selectHeat(5,'MAXIMUM')">
+          <span>5</span><small>MAXIMUM</small>
+        </button>
+
+      </div>
+
+      <p class="status-text" id="heatFeedback">Select a heating level.</p>
+    </div>
+
+    <div class="card">
+      <h3>Automatic Mode</h3>
+      <p class="muted" style="font-size:13px;line-height:1.6;margin-bottom:18px;">
+        Let the ESP32 automatically adjust heating based on the temperature sensor.
+      </p>
+      <button class="action-btn" onclick="sendCommand('AUTO')">Enable AUTO Mode</button>
+    </div>
+
+  </section>
+
+  <!-- SCHEDULE -->
+
+  <section class="page" id="schedule">
+
+    <h2 class="section-title">Schedule Cooking</h2>
+    <p class="section-subtitle">Set a time to send a cooking command.</p>
+
+    <div class="card">
+      <h3>Schedule Start</h3>
+
+      <p class="muted wheel-instruction">Scroll or swipe each column to choose the start date and time.</p>
+
+      <div class="wheel-group">
+        <div class="wheel-field">
+          <label class="muted">DAY</label>
+          <div class="wheel" id="dayWheel" aria-label="Choose day"></div>
+        </div>
+        <div class="wheel-field">
+          <label class="muted">MONTH</label>
+          <div class="wheel" id="monthWheel" aria-label="Choose month"></div>
+        </div>
+        <div class="wheel-field year-field">
+          <label class="muted">YEAR</label>
+          <div class="wheel" id="yearWheel" aria-label="Choose year"></div>
+        </div>
+      </div>
+
+      <div class="wheel-group time-wheels">
+        <div class="wheel-field">
+          <label class="muted">HOUR</label>
+          <div class="wheel" id="hourWheel" aria-label="Choose hour"></div>
+        </div>
+        <div class="wheel-field">
+          <label class="muted">MINUTE</label>
+          <div class="wheel" id="minuteWheel" aria-label="Choose minute"></div>
+        </div>
+        <div class="wheel-field">
+          <label class="muted">AM / PM</label>
+          <div class="wheel" id="ampmWheel" aria-label="Choose AM or PM"></div>
+        </div>
+      </div>
+
+      <p class="wheel-summary" id="selectedDateTime">Selected time: --</p>
+
+      <button class="action-btn" onclick="setSchedule()">Set Schedule</button>
+      <button class="action-btn secondary-btn" onclick="cancelSchedule()">Cancel</button>
+
+      <p class="status-text" id="scheduleStatus">No scheduled cooking.</p>
+    </div>
+
+    <div class="card">
+      <h3>Scheduled Action</h3>
+      <p class="muted" style="font-size:13px;">
+        The scheduled action will send a LOW heat command when the selected time arrives.
+      </p>
+    </div>
+
+  </section>
+
+  <!-- LIVE MONITORING -->
+
+  <section class="page" id="monitor">
+
+    <h2 class="section-title">Live Monitoring</h2>
+    <p class="section-subtitle">Observe real-time cooker and temperature information.</p>
+
+    <div class="grid">
+
+      <div class="card">
+        <div class="card-label">CURRENT TEMPERATURE</div>
+        <div class="value"><span id="monitorTemp">--</span> °C</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">OPERATING TIME</div>
+        <div class="value" id="monitorTime">00:00</div>
+      </div>
+
+    </div>
+
+    <div class="card">
+      <h3>Temperature Level</h3>
+      <div class="progress">
+        <div class="progress-bar" id="temperatureBar"></div>
+      </div>
+      <p class="status-text" id="temperatureStatus">Waiting for temperature data.</p>
+    </div>
+
+    <div class="card">
+      <h3>Current Heating Level</h3>
+      <div class="value accent" id="monitorHeat">-- / 5</div>
+    </div>
+
+  </section>
+
+  <!-- SYSTEM HEALTH -->
+
+  <section class="page" id="health">
+
+    <h2 class="section-title">System Health</h2>
+    <p class="section-subtitle">Monitor temperature safety and protection features.</p>
+
+    <div class="card">
+
+      <h3>Temperature Safety</h3>
+
+      <div class="health-row">
+        <span>Current Temperature</span>
+        <strong id="healthTemp">-- °C</strong>
+      </div>
+
+      <div class="health-row">
+        <span>Temperature Condition</span>
+        <strong class="health-badge" id="healthTemperature">Awaiting data</strong>
+      </div>
+
+      <div class="health-row">
+        <span>Heating Condition</span>
+        <strong class="health-badge" id="healthHeating">Awaiting data</strong>
+      </div>
+
+      <div class="health-row">
+        <span>Safety Timer</span>
+        <strong id="healthTimer">--</strong>
+      </div>
+
+    </div>
+
+    <div class="card">
+      <h3>Safety Protection</h3>
+
+      <div class="health-row">
+        <span>Maximum ON-Time Protection</span>
+        <strong class="health-badge safe">Enabled · 30 sec</strong>
+      </div>
+
+      <div class="health-row">
+        <span>Overheating Protection</span>
+        <strong class="health-badge safe">Enabled</strong>
+      </div>
+
+      <div class="health-row">
+        <span>Emergency Stop</span>
+        <strong class="health-badge safe">Available</strong>
+      </div>
+
+      <p class="status-text">
+        Protection settings shown here are the configured simulation features.
+      </p>
+    </div>
+
+  </section>
+
+  <footer class="footer">
+    FLAMELESS · MODERN COOKING. SMARTER CONTROL.
+  </footer>
+
+</main>
+</div>
+
+<script>
+
+// MQTT CONNECTION
+
+const commandTopic = "vibha/cooker/command";
+const statusTopic = "vibha/cooker/status";
+
+const client = mqtt.connect(
+  "wss://broker.emqx.io:8084/mqtt",
+  {
+    clientId: "flameless_" + Math.random().toString(16).slice(2),
+    clean: true,
+    connectTimeout: 10000,
+    reconnectPeriod: 3000
+  }
+);
+
+let cookerOn = false;
+let currentHeat = 0;
+let autoMode = false;
+let currentTemperature = null;
+let elapsedMs = 0;
+let scheduleTimeout = null;
+let scheduledAt = null;
+
+// NAVIGATION
+
+document.querySelectorAll(".nav-btn[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+
+    document.querySelectorAll(".nav-btn").forEach(b =>
+      b.classList.remove("active")
+    );
+
+    document.querySelectorAll(".page").forEach(page =>
+      page.classList.remove("active")
+    );
+
+    button.classList.add("active");
+
+    document.getElementById(button.dataset.page)
+      .classList.add("active");
+
+  });
+});
+
+// CONNECTION STATUS
+
+client.on("connect", () => {
+  document.getElementById("connectionDot").className = "dot connected";
+  document.getElementById("connectionText").textContent = "MQTT Connected";
+
+  client.subscribe(statusTopic);
+});
+
+client.on("offline", () => {
+  document.getElementById("connectionDot").className = "dot disconnected";
+  document.getElementById("connectionText").textContent = "Offline";
+});
+
+client.on("error", error => {
+  console.log("MQTT Error:", error);
+});
+
+client.on("message", (topic, message) => {
+
+  if (topic !== statusTopic) return;
+
+  try {
+    const data = JSON.parse(message.toString());
+    updateDashboard(data);
+  } catch(error) {
+    console.log("Invalid status message:", error);
+  }
+
+});
+
+// SEND COMMAND
+
+function sendCommand(command) {
+
+  if (!client.connected) {
+    document.getElementById("commandStatus").textContent =
+      "MQTT disconnected. Command not sent.";
+    return;
+  }
+
+  client.publish(commandTopic, command);
+
+  document.getElementById("commandStatus").textContent =
+    "Command sent: " + command;
+
+  if (command === "OFF") {
+    cookerOn = false;
+    currentHeat = 0;
+    autoMode = false;
+    updatePowerButton();
+    updateHeatButtons();
+  }
+
+  if (command === "AUTO") {
+    autoMode = true;
+  }
+
+  if (command === "LOW" || command === "ON") {
+    cookerOn = true;
+    currentHeat = 1;
+    autoMode = false;
+  }
+
+  if (command === "MEDIUM_LOW") {
+    cookerOn = true;
+    currentHeat = 2;
+    autoMode = false;
+  }
+
+  if (command === "MEDIUM") {
+    cookerOn = true;
+    currentHeat = 3;
+    autoMode = false;
+  }
+
+  if (command === "HIGH") {
+    cookerOn = true;
+    currentHeat = 4;
+    autoMode = false;
+  }
+
+  if (command === "MAXIMUM") {
+    cookerOn = true;
+    currentHeat = 5;
+    autoMode = false;
+  }
+
+  updatePowerButton();
+  updateHeatButtons();
+  updateLocalControls();
+}
+
+// POWER CONTROL
+
+function togglePower() {
+
+  if (cookerOn) {
+    sendCommand("OFF");
+  } else {
+    sendCommand("LOW");
+  }
+
+}
+
+function updatePowerButton() {
+
+  const button = document.getElementById("powerButton");
+
+  if (cookerOn) {
+    button.textContent = "◉ POWER ON · COMMAND SENT";
+    button.classList.add("on");
+  } else {
+    button.textContent = "◉ POWER OFF · COMMAND SENT";
+    button.classList.remove("on");
+  }
+
+}
+
+// HEAT CONTROL
+
+function selectHeat(level, command) {
+  sendCommand(command);
+  document.getElementById("heatFeedback").textContent =
+    "Level " + level + " command sent.";
+}
+
+function updateHeatButtons() {
+
+  document.querySelectorAll(".heat-btn").forEach((button, index) => {
+    button.classList.toggle(
+      "active",
+      cookerOn && currentHeat === index + 1
+    );
+  });
+
+}
+
+// LOCAL DISPLAY
+
+function updateLocalControls() {
+
+  document.getElementById("overviewPower").textContent =
+    cookerOn ? "ON" : "OFF";
+
+  document.getElementById("overviewPowerText").textContent =
+    "Last command: " + (cookerOn ? "Heating requested" : "OFF requested");
+
+  document.getElementById("overviewHeat").textContent =
+    currentHeat + " / 5";
+
+  document.getElementById("cookerHeat").textContent =
+    currentHeat + " / 5";
+
+  document.getElementById("monitorHeat").textContent =
+    currentHeat + " / 5";
+
+}
+
+// LIVE ESP32 TELEMETRY
+
+function updateDashboard(data) {
+
+  if (typeof data.cookerOn === "boolean") {
+    cookerOn = data.cookerOn;
+  }
+
+  if (Number.isFinite(Number(data.heatLevel))) {
+    currentHeat = Number(data.heatLevel);
+  }
+
+  if (typeof data.autoMode === "boolean") {
+    autoMode = data.autoMode;
+  }
+
+  if (typeof data.temperature === "number" && Number.isFinite(data.temperature)) {
+    currentTemperature = data.temperature;
+
+    document.getElementById("overviewTemp").textContent =
+      currentTemperature.toFixed(1);
+
+    document.getElementById("monitorTemp").textContent =
+      currentTemperature.toFixed(1);
+
+    document.getElementById("healthTemp").textContent =
+      currentTemperature.toFixed(1) + " °C";
+
+    document.getElementById("temperatureBar").style.width =
+      Math.min(100, Math.max(0, currentTemperature / 80 * 100)) + "%";
+
+    updateTemperatureHealth();
+  }
+
+  if (Number.isFinite(Number(data.elapsedMs))) {
+    elapsedMs = Number(data.elapsedMs);
+  }
+
+  const time = formatTime(elapsedMs);
+
+  document.getElementById("overviewTime").textContent = time;
+  document.getElementById("cookerTime").textContent = time;
+  document.getElementById("monitorTime").textContent = time;
+
+  updatePowerButton();
+  updateHeatButtons();
+  updateLocalControls();
+
+  if (data.heatingStatus) {
+    document.getElementById("healthHeating").textContent =
+      data.heatingStatus;
+  }
+
+  if (Number.isFinite(Number(data.safetyRemainingMs))) {
+    document.getElementById("healthTimer").textContent =
+      Math.max(0, Math.ceil(Number(data.safetyRemainingMs) / 1000)) + " sec remaining";
+  }
+
+}
+
+function updateTemperatureHealth() {
+
+  const status = document.getElementById("healthTemperature");
+  const monitor = document.getElementById("temperatureStatus");
+
+  status.className = "health-badge";
+
+  if (currentTemperature >= 79.5) {
+    status.textContent = "OVERHEATING";
+    status.classList.add("danger");
+    monitor.textContent = "Temperature limit reached. Shutdown expected.";
+  }
+  else if (currentTemperature >= 60) {
+    status.textContent = "WARNING";
+    status.classList.add("warning");
+    monitor.textContent = "Temperature approaching configured limit.";
+  }
+  else {
+    status.textContent = "SAFE";
+    status.classList.add("safe");
+    monitor.textContent = "Temperature within configured demo range.";
+  }
+
+}
+
+// TIME FORMAT
+
+function formatTime(ms) {
+
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return String(minutes).padStart(2,"0") + ":" +
+         String(seconds).padStart(2,"0");
+
+}
+
+// SCROLL-WHEEL DATE AND TIME PICKER
+
+const monthNames = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+
+const wheelSelections = {
+  day: 1,
+  month: 1,
+  year: new Date().getFullYear(),
+  hour: 12,
+  minute: 0,
+  ampm: "AM"
+};
+
+const WHEEL_ITEM_HEIGHT = 44;
+
+function buildWheel(id, values, selectedValue, onSelect) {
+  const wheel = document.getElementById(id);
+  wheel.innerHTML = "";
+
+  values.forEach(value => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "wheel-option";
+    option.textContent = value.label;
+    option.dataset.value = value.value;
+
+    option.addEventListener("click", () => {
+      onSelect(value.value);
+      scrollWheelToValue(wheel, value.value);
+      refreshWheelHighlights(wheel);
+    });
+
+    wheel.appendChild(option);
+  });
+
+  scrollWheelToValue(wheel, selectedValue);
+  refreshWheelHighlights(wheel);
+
+  let scrollTimer;
+  wheel.addEventListener("scroll", () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      const index = Math.max(
+        0,
+        Math.min(values.length - 1, Math.round(wheel.scrollTop / WHEEL_ITEM_HEIGHT))
+      );
+      const selected = values[index];
+      if (selected) {
+        onSelect(selected.value);
+        refreshWheelHighlights(wheel);
+      }
+    }, 90);
+  });
+}
+
+function scrollWheelToValue(wheel, value) {
+  const options = Array.from(wheel.children);
+  const index = options.findIndex(option => String(option.dataset.value) === String(value));
+  if (index >= 0) {
+    wheel.scrollTop = index * WHEEL_ITEM_HEIGHT;
+  }
+}
+
+function refreshWheelHighlights(wheel) {
+  const options = Array.from(wheel.children);
+  const index = Math.max(
+    0,
+    Math.min(options.length - 1, Math.round(wheel.scrollTop / WHEEL_ITEM_HEIGHT))
+  );
+
+  options.forEach((option, i) => {
+    option.classList.toggle("selected", i === index);
+  });
+}
+
+function daysInSelectedMonth() {
+  return new Date(
+    wheelSelections.year,
+    wheelSelections.month,
+    0
+  ).getDate();
+}
+
+function refreshDayWheel() {
+  const maxDay = daysInSelectedMonth();
+  if (wheelSelections.day > maxDay) {
+    wheelSelections.day = maxDay;
+  }
+
+  const days = Array.from({ length: maxDay }, (_, i) => ({
+    value: i + 1,
+    label: String(i + 1).padStart(2, "0")
+  }));
+
+  buildWheel("dayWheel", days, wheelSelections.day, value => {
+    wheelSelections.day = Number(value);
+    updateSelectedDateTime();
+  });
+}
+
+function initializeScheduleWheels() {
+  const now = new Date();
+  const years = Array.from({ length: 3 }, (_, i) => now.getFullYear() + i);
+
+  wheelSelections.day = now.getDate();
+  wheelSelections.month = now.getMonth() + 1;
+  wheelSelections.year = now.getFullYear();
+
+  let hour = now.getHours();
+  wheelSelections.ampm = hour >= 12 ? "PM" : "AM";
+  wheelSelections.hour = hour % 12 || 12;
+  wheelSelections.minute = now.getMinutes();
+
+  buildWheel("monthWheel", monthNames.map((name, i) => ({
+    value: i + 1, label: name
+  })), wheelSelections.month, value => {
+    wheelSelections.month = Number(value);
+    refreshDayWheel();
+    updateSelectedDateTime();
+  });
+
+  buildWheel("yearWheel", years.map(year => ({
+    value: year, label: String(year)
+  })), wheelSelections.year, value => {
+    wheelSelections.year = Number(value);
+    refreshDayWheel();
+    updateSelectedDateTime();
+  });
+
+  refreshDayWheel();
+
+  buildWheel("hourWheel", Array.from({ length: 12 }, (_, i) => ({
+    value: i + 1, label: String(i + 1).padStart(2, "0")
+  })), wheelSelections.hour, value => {
+    wheelSelections.hour = Number(value);
+    updateSelectedDateTime();
+  });
+
+  buildWheel("minuteWheel", Array.from({ length: 60 }, (_, i) => ({
+    value: i, label: String(i).padStart(2, "0")
+  })), wheelSelections.minute, value => {
+    wheelSelections.minute = Number(value);
+    updateSelectedDateTime();
+  });
+
+  buildWheel("ampmWheel", [
+    { value: "AM", label: "AM" },
+    { value: "PM", label: "PM" }
+  ], wheelSelections.ampm, value => {
+    wheelSelections.ampm = value;
+    updateSelectedDateTime();
+  });
+
+  updateSelectedDateTime();
+}
+
+function getSelectedScheduleDate() {
+  let hour24 = wheelSelections.hour % 12;
+  if (wheelSelections.ampm === "PM") hour24 += 12;
+
+  return new Date(
+    wheelSelections.year,
+    wheelSelections.month - 1,
+    wheelSelections.day,
+    hour24,
+    wheelSelections.minute,
+    0,
+    0
+  );
+}
+
+function updateSelectedDateTime() {
+  const selected = getSelectedScheduleDate();
+  document.getElementById("selectedDateTime").textContent =
+    "Selected time: " + selected.toLocaleString([], {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+}
+
+// SCHEDULE
+
+function setSchedule() {
+  const selectedTime = getSelectedScheduleDate();
+  const delay = selectedTime.getTime() - Date.now();
+
+  if (delay <= 0) {
+    alert("Please select a future time.");
+    return;
+  }
+
+  cancelSchedule();
+  scheduledAt = selectedTime;
+
+  scheduleTimeout = setTimeout(() => {
+    sendCommand("LOW");
+
+    document.getElementById("scheduleStatus").textContent =
+      "Scheduled LOW command sent.";
+
+    scheduleTimeout = null;
+    scheduledAt = null;
+  }, delay);
+
+  document.getElementById("scheduleStatus").textContent =
+    "Scheduled for " + selectedTime.toLocaleString();
+}
+
+function cancelSchedule() {
+
+  if (scheduleTimeout !== null) {
+    clearTimeout(scheduleTimeout);
+    scheduleTimeout = null;
+  }
+
+  scheduledAt = null;
+
+  document.getElementById("scheduleStatus").textContent =
+    "No scheduled cooking.";
+
+}
+
+// EMERGENCY STOP
+
+function emergencyStop() {
+
+  if (!client.connected) {
+    alert("MQTT disconnected. Emergency command could not be sent.");
+    return;
+  }
+
+  sendCommand("OFF");
+
+  document.getElementById("commandStatus").textContent =
+    "EMERGENCY STOP command sent.";
+
+  cancelSchedule();
+  document.getElementById("scheduleStatus").textContent =
+    "Emergency stop sent. Any pending schedule was cancelled.";
+}
+
+// Initialize date/time wheels after all required variables and functions exist.
+document.addEventListener("DOMContentLoaded", initializeScheduleWheels);
+
+</script>
+</body>
+</html>

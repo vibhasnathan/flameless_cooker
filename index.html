@@ -38,6 +38,23 @@ body {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+  transition: transform 0.28s ease;
+  z-index: 1001;
+}
+.mobile-menu-btn {
+  display: none;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--white);
+  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  font-size: 22px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.sidebar-backdrop {
+  display: none;
 }
 .brand {
   display: flex;
@@ -434,30 +451,73 @@ input:focus {
 /* RESPONSIVE */
 @media(max-width: 750px) {
   .app {
-    flex-direction: column;
+    display: block;
   }
   .sidebar {
-    width: 100%;
-    padding: 15px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(280px, 82vw);
+    height: 100vh;
+    height: 100dvh;
+    padding: 25px 16px;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    box-shadow: 12px 0 35px rgba(0,0,0,0.35);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.58);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+    z-index: 1000;
+  }
+  .sidebar-backdrop.show {
+    opacity: 1;
+    visibility: visible;
   }
   .brand {
-    margin-bottom: 15px;
+    margin-bottom: 25px;
   }
   .menu-label {
-    display: none;
+    display: block;
   }
   .sidebar nav {
     display: flex;
-    overflow-x: auto;
+    flex-direction: column;
     gap: 5px;
+    overflow: visible;
   }
   .nav-btn {
-    white-space: nowrap;
-    width: auto;
-    margin: 0;
+    white-space: normal;
+    width: 100%;
+    margin: 0 0 6px;
   }
   .main {
+    width: 100%;
     padding: 20px 15px;
+  }
+  .topbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+  }
+  .topbar-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .grid {
     grid-template-columns: 1fr;
@@ -471,7 +531,8 @@ input:focus {
 <body>
 <div class="app">
 <!-- SIDEBAR -->
-<aside class="sidebar">
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<aside class="sidebar" id="mobileSidebar">
   <div class="brand">
     <div class="brand-icon">♨</div>
     <div>
@@ -492,7 +553,8 @@ input:focus {
 <!-- MAIN CONTENT -->
 <main class="main">
   <header class="topbar">
-    <div>
+    <div class="topbar-title">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileSidebar">☰</button>
       <p class="muted">SMART COOKING DASHBOARD</p>
     </div>
     <div class="topbar-actions">
@@ -799,7 +861,38 @@ document.querySelectorAll(".nav-btn[data-page]").forEach(button => {
     document.getElementById(button.dataset.page)
       .classList.add("active");
 
+    closeMobileMenu();
   });
+});
+
+// MOBILE NAVIGATION DRAWER
+const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+const mobileSidebar = document.getElementById("mobileSidebar");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+
+function openMobileMenu() {
+  mobileSidebar.classList.add("open");
+  sidebarBackdrop.classList.add("show");
+  mobileMenuBtn.setAttribute("aria-expanded", "true");
+  mobileMenuBtn.setAttribute("aria-label", "Close navigation menu");
+  mobileMenuBtn.textContent = "×";
+}
+
+function closeMobileMenu() {
+  mobileSidebar.classList.remove("open");
+  sidebarBackdrop.classList.remove("show");
+  mobileMenuBtn.setAttribute("aria-expanded", "false");
+  mobileMenuBtn.setAttribute("aria-label", "Open navigation menu");
+  mobileMenuBtn.textContent = "☰";
+}
+
+mobileMenuBtn.addEventListener("click", () => {
+  if (mobileSidebar.classList.contains("open")) closeMobileMenu();
+  else openMobileMenu();
+});
+sidebarBackdrop.addEventListener("click", closeMobileMenu);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeMobileMenu();
 });
 
 // CONNECTION STATUS
